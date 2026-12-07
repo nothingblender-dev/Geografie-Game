@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geografie – Învață și joacă</title>
+<style>
+:root{--bg:#f7f5ef;--fg:#222;--card:#fff;--bd:#d8d3c4;--ac:#1d6fa5;--sea:#cfe3ee;--land:#e9e4d3;--mut:#666;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a1d;--fg:#eee;--card:#22272b;--bd:#3a4147;--ac:#5aaee0;--sea:#14232e;--land:#2d3a42;--mut:#aaa}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0}
+button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:310px 1fr}
+aside{padding:10px;overflow:auto;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
+#map{background:var(--sea);min-height:260px}
+#list{flex:1;min-height:80px;overflow:auto;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+#list div{padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px}
+#list small,.mut{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{padding:4px 9px;font-size:13px;border-radius:99px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.q{font-size:22px;font-weight:700;margin:4px 0}
+.hide{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:1px solid var(--bd);max-height:42vh}#list{min-height:120px}}
+</style></head><body>
+<header><h1>🌍 Geografie</h1><button id="tl" class="on">Învățare</button><button id="tg">Joc</button></header>
+<main>
+<aside>
+ <section id="learn" style="display:contents">
+  <input id="s" placeholder="Caută (ex: Nistru, Etna)…" autocomplete="off">
+  <div class="chips" id="lc"></div>
+  <div id="list"></div>
+  <div class="mut" style="font-size:12px">Atinge un nume ca să-l vezi pe hartă. Poți mări și trage harta.</div>
+ </section>
+ <section id="game" class="hide" style="display:contents">
+  <div id="setup" class="box">
+   <b>Alege categoriile</b>
+   <div class="chips" id="gc" style="margin:8px 0"></div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>Întrebări: <select id="n"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></label>
+   <button class="pri" id="go">Începe jocul</button></div>
+  </div>
+  <div id="play" class="box hide">
+   <div class="mut" id="prog"></div><div class="q" id="ask"></div>
+   <div id="fb" class="mut">Apasă pe hartă acolo unde crezi că se află.</div>
+   <button class="pri hide" id="nx" style="margin-top:8px">Următoarea →</button>
+  </div>
+  <div id="end" class="box hide"><div class="q" id="fin"></div><p id="fm"></p><button class="pri" id="again">Joacă din nou</button></div>
+ </section>
+</aside>
+<div id="map"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script>
+const RAW={
+"Mări":"Adriatică,43,15;Albă,65.5,38;Andaman,11,96;Azov,46,36.5;Baltică,58,20;Barents,74,38;Bering,59,-178;Caraibilor,15,-75;Chinei de Est,28,125;Chinei de Sud,12,114;Egee,38.5,25;Galbenă,35,123;Ionică,38,18;Japoniei,40,134;Java,-5,110;Kara,74,70;Laptev,76,125;Marmara,40.7,28;Mediterană,35,18;Neagră,43.5,34;Nordului,56,3;Norvegiei,69,2;Ohotsk,54,150;Roșie,20,38;Sargaselor,28,-60;Siberiei de Est,73,163;Tireniană,40,12",
+"Fose oceanice":"Filipinelor,11,127;Java,-10.5,110;Marianelor,11.4,142.6;Puerto Rico,19.8,-66",
+"Golfuri":"Aden,12.5,48;Bengal,15,89;Biscaya,45,-4;Botnic,63,21;Californiei,28,-112;Finic,60,26;Guineii,3,2;Hudson,60,-86;Marele Golf Australian,-33,130;Mexic,25,-90;Persic,27,51",
+"Strâmtori":"Bab-el-Mandeb,12.6,43.3;Bering,65.8,-169;Bosfor,41.1,29.05;Dardanele,40.2,26.4;Davis,66,-58;Drake,-59,-65;Gibraltar,35.97,-5.6;Hudson,62.5,-70;Magellan,-53.5,-70.5;Malacca,2.5,101",
+"Insule":"Antilele Mari,19,-74;Arhipelagul Indonezian,-2,115;Bali,-8.4,115.2;Canare,28.3,-16;Cipru,35,33;Corsica,42,9;Creta,35.2,24.9;Cuba,21.7,-79;Filipine,12,122;Groenlanda,72,-40;Haiti,19,-72.7;Hawaii,20,-157;Hokkaido,43.4,142.8;Honshu,36,138;Irlanda,53.3,-8;Islanda,64.9,-18.5;Jamaica,18.1,-77.3;Jan Mayen,71,-8.3;Japoniei,34,133;Java,-7.5,110;Kalimantan,0.5,114;Luzon,16,121;Madagascar,-19,46.7;Madeira,32.7,-17;Marea Britanie,54,-2.5;Mindanao,7.5,125;Noua Guinee,-5.5,141;Noua Zeelandă,-41,173;Puerto Rico,18.2,-66.5;Sahalin,51,143;Sardinia,40,9;Severnaia Zemlea,79.5,98;Sf. Elena,-15.95,-5.7;Shikoku,33.7,133.5;Sicilia,37.5,14;Sri Lanka,7.8,80.7;Sulawesi,-2,121;Sumatera,-0.5,101.5;Țara Focului,-54,-68;Terra Nova,48.7,-56;Victoria,71,-110",
+"Peninsule":"Alaska,64,-152;Apeninică,43,12.5;Arabia,23,45;Asia Mică,39,32;Balcanică,42,22;Bretagnea,48.2,-3;California,31,-114.5;Ciukcilor,66,172;Coreea,37,127.5;Cornwall,50.3,-5;Crimeea,45.3,34;Florida,28,-81.5;Iberică,40,-4;India,21,79;Indochina,15,103;Iutlanda,56,9.3;Kamceatka,56,160;Kanin,68,45;Kola,67.5,38;Labrador,54,-62;Malacca,4,101.5;Scandinavia,63,15;Sinai,29.5,33.8;Somalia,6,47;Taimîr,75,100;Yucatan,20,-89",
+"Munți":"Alpi,46.5,10;Alpii Australiei,-36.5,148.3;Anzi,-15,-70;Apenini,43.5,12;Apalași,37,-81;Atlas,32,-5;Capului,-33.5,19.5;Carpați,47,25;Carpații Meridionali,45.5,24.5;Carpații Occidentali,46.4,22.7;Caucaz,42.8,44;Cordilieri,40,-110;Dinarici,43.8,18;Hibini,67.7,33.7;Himalaya,28,86;Hindukuș,35.5,69;Karakorum,35.9,76.5;Marii Cumpene de Ape,-30,150;Pamir,38.5,73;Pirinei,42.7,0.5;Pontici,40.8,38;Scandinaviei,62,9;Sierra Nevada,37.5,-119;Stâncoși,46,-112;Sudeți,50.7,16;Tatra,49.2,20;Taurus,37,34;Tian Shan,42,80;Ural,60,59;Vosgi,48,7",
+"Vulcani":"Camerun,4.2,9.2;Cotopaxi,-0.68,-78.44;Elbrus,43.35,42.44;Etna,37.75,15;Hekla,63.98,-19.7;Kenya,-0.15,37.3;Kilimanjaro,-3.07,37.35;Kliucev,56.06,160.64;Krakatau,-6.1,105.42;Orizaba,19.03,-97.27;Popocatépetl,19.02,-98.62;Stromboli,38.79,15.21;Vezuviu,40.82,14.43",
+"Podișuri":"Africii de Est,-1,36;Anatoliei,39,34;Australiei de Vest,-25,122;Bârladului,46.3,27.7;Braziliei,-15,-48;Central Moldovenesc,47.2,28.3;Central Rusesc,53,38;Colorado,37,-110.5;Deccan,17,77;Etiopiei,9,39;Gobi,43,105;Iranian,33,56;Masivul Central Francez,45,3;Patagoniei,-45,-69;Someșan,47.2,23.3;Târnavelor,46.3,24.6;Tibet,32,88;Transilvaniei,46.5,24.2;Valdai,57.5,33",
+"Câmpii":"Amazonului,-3,-62;Bărăganului,44.6,27;Moldovei,47.5,27;Caspică,46,50;Europeană,52,20;Est-europeană,55,40;La Plata,-33,-60;Marea Câmpie a Australiei,-30,140;Marea Câmpie Chineză,35,115;Mării Negre,46,32;Mesopotamiei,33,44;Mississippi,33,-91;Panonică,46.5,19.5;Română,44.3,25;Siberiei de Vest,62,75",
+"Deșerturi":"Atacama,-23.5,-69;Gipson,-25,124;Gobi,43,104;Karakum,40,60;Marele Deșert de Nisip,-20,125;Marele Deșert Victoria,-29,126;Marele Erg Oriental,30,8;Marele Nefud,28.5,40;Mulunkum,44.5,70;Namib,-24,15;Rub-al-Khali,20,51;Sahara,23,10;Thar,27,71",
+"Râuri":"Amazon,-3.5,-60;Amudaria,40,62;Chiang Jiang,30.5,112;Colorado,36.1,-112.1;Congo,-1,22;Dunăre,45.2,20;Eufrat,35,40;Gange,25.5,84;Huang He,36,110;Ind,28,69;Lena,66,124;Mississippi,35,-90;Murray,-34.5,142;Niger,13,-5;Nil,26,32;Nipru,49,33;Nistru,47.5,29;Obi,62,70;Orinoco,7.5,-65;Paraná,-26,-54;Prut,47.5,28;Răut,47.4,28.6;Rin,50.5,7.5;Sena,49,1.5;Sf. Laurențiu,47,-70;Sîrdaria,42,68;Siret,47,26.5;Tigru,34,43.5;Volga,52,46;Zambezi,-16,28",
+"Lacuri":"Aral,45,60;Baikal,53.5,108;Balaton,46.8,17.7;Bâlea,45.6,24.62;Balhaș,46.5,74;Beleu,45.63,28.18;Ciad,13,14;Elton,49.2,46.7;Eyre,-28.4,137.4;Ladoga,61,31.5;Manța,45.7,28.25;Marele Lac Sărat,41,-112.5;Marile Lacuri,45,-84;Michigan,44,-87;Ontario,43.7,-77.9;Razim,44.8,28.9;Sfânta Ana,46.13,25.89;Superior,47.7,-87.5;Tanganyika,-6,29.5;Titicaca,-15.8,-69.4;Victoria,-1,33;Winnipeg,52.1,-97"};
+const CATS=Object.keys(RAW),ALL=[];
+CATS.forEach(c=>RAW[c].split(";").forEach(s=>{const p=s.split(",");ALL.push({n:p[0],c,lat:+p[1],lon:+p[2]})}));
+const $=i=>document.getElementById(i),norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const dark=matchMedia("(prefers-color-scheme:dark)").matches;
+const chart=echarts.init($("map"));
+const ac=dark?"#5aaee0":"#1d6fa5";
+const land=dark?"#2d3a42":"#e9e4d3";
+chart.setOption({tooltip:{trigger:"item",formatter:p=>p.seriesType?p.name:""},
+ geo:{map:"world",roam:true,zoom:1.1,itemStyle:{areaColor:land,borderColor:dark?"#46555e":"#b9b29c"},label:{show:false},emphasis:{label:{show:false},itemStyle:{areaColor:land}}},
+ series:[{type:"scatter",coordinateSystem:"geo",symbolSize:7,itemStyle:{color:ac},data:[]},
+ {type:"effectScatter",coordinateSystem:"geo",symbolSize:14,rippleEffect:{scale:3},itemStyle:{color:"#e03b3b"},label:{show:true,position:"top",formatter:"{b}",fontWeight:"bold",color:dark?"#fff":"#222"},data:[]},
+ {type:"lines",coordinateSystem:"geo",lineStyle:{color:"#e03b3b",type:"dashed",width:2},data:[]},
+ {type:"scatter",coordinateSystem:"geo",symbolSize:12,itemStyle:{color:"#f0a020"},data:[]}]});
+addEventListener("resize",()=>chart.resize());
+const pt=o=>({name:o.n+" ("+o.c+")",value:[o.lon,o.lat]});
+let mode="learn",cat="Toate",sel=null;
+function mk(el,items,cur,fn){el.innerHTML="";items.forEach(t=>{const b=document.createElement("button");b.textContent=t;if(cur(t))b.className="on";b.onclick=()=>fn(t,b);el.appendChild(b)})}
+function drawChips(){mk($("lc"),["Toate",...CATS],t=>t===cat,t=>{cat=t;drawChips();drawList()})}
+function drawList(){const q=norm($("s").value.trim()),L=$("list");L.innerHTML="";
+ const items=ALL.filter(o=>(cat==="Toate"||o.c===cat)&&norm(o.n).includes(q));
+ items.forEach(o=>{const d=document.createElement("div");d.innerHTML="<span>"+o.n+"</span><small>"+o.c+"</small>";d.onclick=()=>show(o);L.appendChild(d)});
+ if(!items.length)L.innerHTML="<div class='mut'>Nimic găsit.</div>";
+ chart.setOption({series:[{data:items.map(pt)},{data:sel?[pt(sel)]:[]}]})}
+function show(o){sel=o;chart.setOption({geo:{center:[o.lon,o.lat],zoom:o.c==="Râuri"||o.c==="Lacuri"||o.c==="Vulcani"?5:3.5},series:[{},{data:[pt(o)]}]})}
+$("s").oninput=drawList;
+const gsel=new Set(CATS);
+mk($("gc"),CATS,t=>true,(t,b)=>{gsel.has(t)?gsel.delete(t):gsel.add(t);b.className=gsel.has(t)?"on":""});
+function setMode(m){mode=m;$("tl").className=m==="learn"?"on":"";$("tg").className=m==="game"?"on":"";
+ $("learn").classList.toggle("hide",m!=="learn");$("game").classList.toggle("hide",m!=="game");
+ chart.setOption({geo:{center:null,zoom:1.1}});
+ if(m==="learn")drawList();else{chart.setOption({series:[{data:[]},{data:[]},{data:[]},{data:[]}]});resetGame()}
+ setTimeout(()=>chart.resize(),50)}
+$("tl").onclick=()=>setMode("learn");$("tg").onclick=()=>setMode("game");
+let Q=[],i=0,score=0,done=true;
+function resetGame(){["play","end"].forEach(x=>$(x).classList.add("hide"));$("setup").classList.remove("hide");done=true}
+function hav(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+$("go").onclick=()=>{const pool=ALL.filter(o=>gsel.has(o.c));if(!pool.length){alert("Alege cel puțin o categorie.");return}
+ Q=pool.sort(()=>Math.random()-.5).slice(0,+$("n").value);i=0;score=0;
+ $("setup").classList.add("hide");$("end").classList.add("hide");$("play").classList.remove("hide");next()};
+function next(){const o=Q[i];done=false;$("nx").classList.add("hide");
+ $("prog").textContent="Întrebarea "+(i+1)+" din "+Q.length+" · Puncte: "+score;
+ $("ask").innerHTML=o.n+" <span class='mut' style='font-size:14px;font-weight:400'>("+o.c+")</span>";
+ $("fb").textContent="Apasă pe hartă acolo unde crezi că se află.";
+ chart.setOption({geo:{center:null,zoom:1.1},series:[{data:[]},{data:[]},{data:[]},{data:[]}]})}
+chart.getZr().on("click",e=>{if(mode!=="game"||done)return;
+ const p=[e.offsetX,e.offsetY];if(!chart.containPixel("geo",p))return;
+ const g=chart.convertFromPixel("geo",p),o=Q[i];done=true;
+ const d=hav(o.lat,o.lon,g[1],g[0]),pts=Math.round(100*Math.exp(-d/1000));score+=pts;
+ $("fb").innerHTML="<b>+"+pts+" puncte</b> · distanță: ~"+Math.round(d)+" km<br><span class='mut'>Roșu = locul corect, galben = alegerea ta.</span>";
+ $("prog").textContent="Întrebarea "+(i+1)+" din "+Q.length+" · Puncte: "+score;
+ chart.setOption({series:[{},{data:[pt(o)]},{data:[{coords:[[o.lon,o.lat],g]}]},{data:[{name:"Alegerea ta",value:g}]}]});
+ $("nx").textContent=i+1<Q.length?"Următoarea →":"Vezi rezultatul";$("nx").classList.remove("hide")});
+$("nx").onclick=()=>{i++;if(i<Q.length)next();else{$("play").classList.add("hide");$("end").classList.remove("hide");
+ const m=Q.length*100,p=Math.round(score/m*100);$("fin").textContent=score+" / "+m+" puncte";
+ $("fm").textContent=p>=80?"Excelent! Ești un adevărat geograf. 🌟":p>=50?"Bine! Mai exersează în secțiunea Învățare. 👍":"Continuă să înveți – data viitoare va merge mai bine! 📚"}};
+$("again").onclick=resetGame;
+drawChips();drawList();
+</script></body></html>
